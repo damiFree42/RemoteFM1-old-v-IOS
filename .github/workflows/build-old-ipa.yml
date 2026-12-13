@@ -1,0 +1,53 @@
+name: Build RemoteFM1 IPA (iOS 15.0)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies (CMake & Python libs)
+        run: |
+          brew install cmake
+          python3 -m pip install --upgrade pip
+          pip3 install Pillow fonttools
+
+      - name: Patch deployment target to iOS 15.0
+        run: |
+          find . -name "project.pbxproj" -exec sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 17\.[0-9];/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' {} +
+          find . -name "Info.plist" -exec plutil -replace MinimumOSVersion -string "15.0" {} \; 2>/dev/null || true
+
+      - name: Build RemoteFM1 (Unsigned)
+        run: |
+          xcodebuild \
+            -project RemoteFM1.xcodeproj \
+            -scheme RemoteFM1 \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package into IPA
+        run: |
+          mkdir -p build/Payload
+          cp -r "build/DerivedData/Build/Products/Release-iphoneos/RemoteFM1.app" build/Payload/
+          cd build
+          zip -r RemoteFM1-iOS15.0.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RemoteFM1-iOS15.0-IPA
+          path: build/RemoteFM1-iOS15.0.ipa
