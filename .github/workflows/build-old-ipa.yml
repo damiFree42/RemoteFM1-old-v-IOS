@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout repository
@@ -25,9 +25,8 @@ jobs:
           python3 -m pip install --break-system-packages Pillow fonttools
 
       - name: Build RemoteFM1 (Unsigned, Store Cores)
-        env:
-          CR_PYTHON: /opt/homebrew/bin/python3
         run: |
+          export CR_PYTHON=$(which python3)
           xcodebuild \
             -project RemoteFM1.xcodeproj \
             -scheme RemoteFM1 \
