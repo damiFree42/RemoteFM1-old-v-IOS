@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository with submodules
@@ -15,18 +15,19 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Select Xcode 16
+      - name: Select compatible Xcode
         run: |
-          XCODE_16=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | tail -n 1)
-          if [ -n "$XCODE_16" ]; then
-            sudo xcode-select -s "$XCODE_16/Contents/Developer"
+          ls -d /Applications/Xcode*.app
+          XCODE_ALT=$(ls -d /Applications/Xcode_16*.app /Applications/Xcode_26.[0-5]*.app 2>/dev/null | head -n 1)
+          if [ -n "$XCODE_ALT" ]; then
+            sudo xcode-select -s "$XCODE_ALT/Contents/Developer"
           fi
           xcodebuild -version
 
       - name: Install build dependencies (Python libs)
         run: pip3 install --break-system-packages Pillow fonttools
 
-      - name: Patch deployment target to iOS 16.3
+      - name: Patch deployment target to iOS 16.3 & fix Package.swift
         run: |
           find . -name "project.pbxproj" -exec sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 17\.[0-9];/IPHONEOS_DEPLOYMENT_TARGET = 16.3;/g' {} +
           find . -name "Package.swift" -exec sed -i '' 's/\.iOS(\.v17)/\.iOS(\.v16)/g' {} +
@@ -57,4 +58,3 @@ jobs:
         with:
           name: RemoteFM1-iOS16.3-IPA
           path: build/RemoteFM1-iOS16.3.ipa
-
