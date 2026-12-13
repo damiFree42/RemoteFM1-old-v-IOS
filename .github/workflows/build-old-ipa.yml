@@ -16,9 +16,9 @@ jobs:
           submodules: recursive
 
       - name: Install build dependencies (Python libs)
-        run: |
-          python3 -m pip install --break-system-packages --upgrade pip
-          pip3 install --break-system-packages Pillow fonttools
+        run: pip3 install --break-system-packages Pillow fonttools
+
+
 
 
       - name: Patch deployment target to iOS 15.0
