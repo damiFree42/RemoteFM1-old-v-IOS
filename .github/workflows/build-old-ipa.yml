@@ -13,12 +13,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Initialize required submodules (per README)
+      - name: Initialize required submodules
         run: |
           git submodule update --init vendor/RemoteFM1 vendor/FM1VST vendor/FIZZ vendor/saadet vendor/fm1-base vendor/boardwalk
           git -C vendor/boardwalk submodule update --init base
           git -C vendor/FM1VST submodule update --init cores/ChoralRootFM1 cores/melodee
           git -C vendor/FM1VST submodule update --init --recursive cores/Felucca
+          git submodule update --init --recursive RFMKit/vendor/rfm1cs-abletonmove
 
       - name: Install Python dependencies for core builders
         run: |
@@ -28,6 +29,7 @@ jobs:
         run: |
           export CR_PYTHON=$(which python3)
           xcodebuild \
+            -quiet \
             -project RemoteFM1.xcodeproj \
             -scheme RemoteFM1 \
             -configuration Release \
