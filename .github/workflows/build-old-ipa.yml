@@ -1,4 +1,4 @@
-name: Build RemoteFM1 IPA (iOS 16.3)
+name: Build RemoteFM1 IPA (Vanilla)
 
 on:
   workflow_dispatch:
@@ -10,30 +10,23 @@ jobs:
     runs-on: macos-latest
 
     steps:
-      - name: Checkout repository with submodules
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
-      - name: Select compatible Xcode
+      - name: Initialize required submodules (per README)
         run: |
-          ls -d /Applications/Xcode*.app
-          XCODE_ALT=$(ls -d /Applications/Xcode_16*.app /Applications/Xcode_26.[0-5]*.app 2>/dev/null | head -n 1)
-          if [ -n "$XCODE_ALT" ]; then
-            sudo xcode-select -s "$XCODE_ALT/Contents/Developer"
-          fi
-          xcodebuild -version
+          git submodule update --init vendor/RemoteFM1 vendor/FM1VST vendor/FIZZ vendor/saadet vendor/fm1-base vendor/boardwalk
+          git -C vendor/boardwalk submodule update --init base
+          git -C vendor/FM1VST submodule update --init cores/ChoralRootFM1 cores/melodee
+          git -C vendor/FM1VST submodule update --init --recursive cores/Felucca
 
-      - name: Install build dependencies (Python libs)
-        run: pip3 install --break-system-packages Pillow fonttools
-
-      - name: Patch deployment target to iOS 16.3 & fix Package.swift
+      - name: Install Python dependencies for core builders
         run: |
-          find . -name "project.pbxproj" -exec sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 17\.[0-9];/IPHONEOS_DEPLOYMENT_TARGET = 16.3;/g' {} +
-          find . -name "Package.swift" -exec sed -i '' 's/\.iOS(\.v17)/\.iOS(\.v16)/g' {} +
-          find . -name "Info.plist" -exec plutil -replace MinimumOSVersion -string "16.3" {} \; 2>/dev/null || true
+          python3 -m pip install --break-system-packages Pillow fonttools
 
-      - name: Build RemoteFM1 (Unsigned)
+      - name: Build RemoteFM1 (Unsigned, Store Cores)
+        env:
+          CR_PYTHON: /opt/homebrew/bin/python3
         run: |
           xcodebuild \
             -project RemoteFM1.xcodeproj \
@@ -41,6 +34,7 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
+            RFM_STORE_BUILD=YES \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -51,10 +45,10 @@ jobs:
           mkdir -p build/Payload
           cp -r "build/DerivedData/Build/Products/Release-iphoneos/RemoteFM1.app" build/Payload/
           cd build
-          zip -r RemoteFM1-iOS16.3.ipa Payload
+          zip -r RemoteFM1-vanilla.ipa Payload
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RemoteFM1-iOS16.3-IPA
-          path: build/RemoteFM1-iOS16.3.ipa
+          name: RemoteFM1-vanilla-IPA
+          path: build/RemoteFM1-vanilla.ipa
