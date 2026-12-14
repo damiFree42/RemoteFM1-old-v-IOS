@@ -10,16 +10,10 @@ jobs:
     runs-on: macos-15-intel
 
     steps:
-      - name: Checkout repository
+      - name: Checkout repository with all submodules
         uses: actions/checkout@v4
-
-      - name: Initialize required submodules
-        run: |
-          git submodule update --init vendor/RemoteFM1 vendor/FM1VST vendor/FIZZ vendor/saadet vendor/fm1-base vendor/boardwalk
-          git -C vendor/boardwalk submodule update --init base
-          git -C vendor/FM1VST submodule update --init cores/ChoralRootFM1 cores/melodee
-          git -C vendor/FM1VST submodule update --init --recursive cores/Felucca
-          git -C RFMKit submodule update --init --recursive vendor/rfm1cs-abletonmove
+        with:
+          submodules: recursive
 
       - name: Install Python dependencies for core builders
         run: |
