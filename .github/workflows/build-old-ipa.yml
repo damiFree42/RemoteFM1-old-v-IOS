@@ -19,7 +19,7 @@ jobs:
           git -C vendor/boardwalk submodule update --init base
           git -C vendor/FM1VST submodule update --init cores/ChoralRootFM1 cores/melodee
           git -C vendor/FM1VST submodule update --init --recursive cores/Felucca
-          git -C RFMKit submodule update --init --recursive vendor/rfm1cs-abletonmove 2>/dev/null || git submodule update --init --recursive -- RFMKit/vendor/rfm1cs-abletonmove 2>/dev/null || true
+          git -C RFMKit submodule update --init --recursive vendor/rfm1cs-abletonmove
 
       - name: Install Python dependencies for core builders
         run: |
