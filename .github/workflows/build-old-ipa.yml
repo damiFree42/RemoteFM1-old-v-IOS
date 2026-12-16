@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository
@@ -24,6 +24,17 @@ jobs:
       - name: Install Python dependencies for core builders
         run: |
           python3 -m pip install --break-system-packages Pillow fonttools
+
+      - name: Fix CRemoteFM1 resource scan in Xcode 26
+        run: |
+          python3 -c '
+          p = "RFMKit/Package.swift"
+          s = open(p).read()
+          old = "name: \"CRemoteFM1\","
+          new = "name: \"CRemoteFM1\", exclude: [\"../App\", \"../AU\", \"../build\", \"../vendor\"],"
+          assert old in s, "CRemoteFM1 target not found"
+          open(p, "w").write(s.replace(old, new, 1))
+          '
 
       - name: Build RemoteFM1 (Unsigned, Store Cores)
         run: |
